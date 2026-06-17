@@ -8,6 +8,7 @@
 import argparse
 import os
 import re
+import shlex
 import sys
 import yaml
 import subprocess
@@ -116,6 +117,24 @@ def sim_process_timeout_s(sim_opts: str, requested_timeout_s: int = 0) -> int:
     return max(600, int(cycles / 500) + 300)
 
 
+def _command_log_path(cmd: str) -> str:
+    try:
+        tokens = shlex.split(cmd)
+    except ValueError:
+        return ""
+    for idx, token in enumerate(tokens[:-1]):
+        if token == "-l":
+            return tokens[idx + 1]
+    return ""
+
+
+def _stdout_log_path(cmd: str, log_path: str) -> str:
+    command_log = _command_log_path(cmd)
+    if command_log and os.path.abspath(command_log) == os.path.abspath(log_path):
+        return log_path + ".runner.log"
+    return log_path
+
+
 def run_command(cmd: str, log_path: str, timeout: int = 3600,
                 env: dict = None) -> int:
     """Run a command and capture output."""
@@ -123,8 +142,9 @@ def run_command(cmd: str, log_path: str, timeout: int = 3600,
     print(f"Log: {log_path}")
 
     os.makedirs(os.path.dirname(log_path), exist_ok=True)
+    stdout_log_path = _stdout_log_path(cmd, log_path)
 
-    with open(log_path, "w") as log_f:
+    with open(stdout_log_path, "w") as log_f:
         try:
             result = subprocess.run(
                 cmd, shell=True, stdout=log_f, stderr=subprocess.STDOUT,

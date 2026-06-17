@@ -214,7 +214,8 @@ def uses_trace_compare(test_entry: dict) -> bool:
     asynchronous interrupt/debug delivery may opt out, and the testlist entry
     must document the alternate UVM-agent/signature checker in tracecmp_bypass.
     """
-    if str(test_entry.get("cosim", "enabled")).lower() == "rtl_only":
+    cosim_mode = str(test_entry.get("cosim", "enabled")).lower()
+    if cosim_mode in ("disabled", "rtl_only"):
         return False
     return str(test_entry.get("tracecmp", "enabled")).lower() != "disabled"
 

@@ -24,3 +24,7 @@ __pycache__/
 *.lck
 verdiLog/
 novas_*
+.simvision/
+waves.shm/
+novas.conf
+novas.rc

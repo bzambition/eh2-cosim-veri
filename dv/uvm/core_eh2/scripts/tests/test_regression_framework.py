@@ -351,6 +351,75 @@ class RegressionFrameworkTest(unittest.TestCase):
         self.assertIn("+UVM_VERDI_TRACE=UVM_AWARE+RAL+HIER+COMPWAVE", cmd)
         self.assertIn("+UVM_TR_RECORD", cmd)
         self.assertIn("-ucli -do", cmd)
+        self.assertIn(str(Path(run_rtl.__file__).resolve().parents[1] / "vcs.tcl"), cmd)
+
+    def test_vcs_wave_tcl_generates_watch_wave_fsdb(self):
+        tcl_path = Path(run_rtl.__file__).resolve().parents[1] / "vcs.tcl"
+        self.assertTrue(tcl_path.exists())
+
+        tcl = tcl_path.read_text(encoding="utf-8")
+        self.assertIn("SIM_DIR", tcl)
+        self.assertIn('fsdbDumpfile "$sim_dir/waves.fsdb"', tcl)
+        self.assertIn("fsdbDumpvars 0 core_eh2_tb_top", tcl)
+        self.assertIn("run", tcl)
+        self.assertIn("quit", tcl)
+
+    def test_nc_waves_enable_batch_shm_dump(self):
+        md = RegressionMetadata()
+        md.test_name = "smoke"
+        md.seed = 7
+        md.binary_path = "/tmp/smoke.hex"
+        md.simulator = "nc"
+        md.rtl_test = "core_eh2_base_test"
+        md.build_dir = str(Path("/tmp/eh2-build"))
+        md.out_dir = str(Path("/tmp/eh2-out"))
+        md.waves = True
+
+        cfg_path = Path(run_rtl.__file__).resolve().parents[1] / "yaml" / "rtl_simulation.yaml"
+        cmd = run_rtl.build_sim_cmd(md, run_rtl.load_sim_config(str(cfg_path)))
+
+        self.assertIn("-input", cmd)
+        self.assertIn(str(Path(run_rtl.__file__).resolve().parents[1] / "nc_waves.tcl"), cmd)
+        self.assertIn("/tmp/eh2-build", cmd)
+        self.assertIn("rtl/snapshots/default/eh2_pdef.vh", cmd)
+
+    def test_nc_wave_tcl_generates_watch_wave_shm(self):
+        tcl_path = Path(run_rtl.__file__).resolve().parents[1] / "nc_waves.tcl"
+        self.assertTrue(tcl_path.exists())
+
+        tcl = tcl_path.read_text(encoding="utf-8")
+        self.assertIn("SIM_DIR", tcl)
+        self.assertIn('database -open "${sim_dir}/waves" -shm -default', tcl)
+        self.assertIn("probe -create -shm core_eh2_tb_top", tcl)
+        self.assertIn("run", tcl)
+        self.assertIn("quit", tcl)
+
+    def test_run_command_avoids_double_writing_simulator_log(self):
+        cmd = "/tmp/build/simv +foo -l /tmp/out/sim_smoke_1.log"
+        self.assertEqual(
+            run_rtl._stdout_log_path(cmd, "/tmp/out/sim_smoke_1.log"),
+            "/tmp/out/sim_smoke_1.log.runner.log")
+        self.assertEqual(
+            run_rtl._stdout_log_path(cmd, "/tmp/out/compile.log"),
+            "/tmp/out/compile.log")
+
+    def test_cosim_disabled_directed_tests_skip_tracecmp(self):
+        self.assertFalse(run_regress.uses_trace_compare({
+            "test": "directed_debug_basic",
+            "cosim": "disabled",
+        }))
+        self.assertFalse(run_regress.uses_trace_compare({
+            "test": "directed_debug_basic",
+            "cosim": "rtl_only",
+        }))
+        self.assertFalse(run_regress.uses_trace_compare({
+            "test": "directed_debug_basic",
+            "tracecmp": "disabled",
+        }))
+        self.assertTrue(run_regress.uses_trace_compare({
+            "test": "directed_pmp_smoke",
+            "cosim": "enabled",
+        }))
 
     def test_run_rtl_skips_compile_when_simv_exists(self):
         with tempfile.TemporaryDirectory() as td:

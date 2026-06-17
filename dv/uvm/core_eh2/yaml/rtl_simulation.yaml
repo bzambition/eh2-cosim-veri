@@ -108,6 +108,7 @@ nc:
       -sv -assert -vlog_ext +.vh
       +define+UVM_NO_DEPRECATED +define+GTLSIM
       <eh2_root>/rtl/snapshots/default/common_defines.vh
+      <eh2_root>/rtl/snapshots/default/eh2_pdef.vh
       +incdir+<eh2_root>/rtl/snapshots/default
       -f <tb_dir>/eh2_rtl.f
       -f <tb_dir>/eh2_shared.f
@@ -133,6 +134,7 @@ nc:
       -sv -assert -vlog_ext +.vh
       +define+UVM_NO_DEPRECATED +define+GTLSIM
       <eh2_root>/rtl/snapshots/default/common_defines.vh
+      <eh2_root>/rtl/snapshots/default/eh2_pdef.vh
       +incdir+<eh2_root>/rtl/snapshots/default
       +incdir+<tb_dir>/common/axi4_agent
       +incdir+<tb_dir>/common/trace_agent
